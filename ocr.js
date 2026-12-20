@@ -1,9 +1,8 @@
 // ocr.js
-// Gemini Vision API képernyőfotó-beolvasó és névegyeztető modul
+// Gemini Vision API képernyőfotó-beolvasó (iOS képtömörítéssel és Victory/Defeat kezeléssel)
 
 const GEMINI_API_KEY_STORAGE = "hw_counter_gemini_api_key";
 
-// 1. API kulcs mentése és lekérése (kizárólag a telefon LocalStorage-ában)
 function saveApiKey(key) {
   localStorage.setItem(GEMINI_API_KEY_STORAGE, key.trim());
 }
@@ -12,40 +11,61 @@ function getApiKey() {
   return localStorage.getItem(GEMINI_API_KEY_STORAGE) || "";
 }
 
-// 2. Képfájl átalakítása Base64 formátumba + enyhe tömörítés a villámgyors feltöltéshez
-function fileToBase64(file) {
+// iOS nagy PNG képernyőfotók automatikus lekicsinyítése (~150 KB JPEG-re) a biztos feltöltéshez
+function compressImageFile(file, maxWidth = 1280, quality = 0.82) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64Data = reader.result.split(",")[1];
-      resolve({ base64: base64Data, mimeType: file.type || "image/jpeg" });
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      let width = img.width;
+      let height = img.height;
+
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", quality);
+      const base64Data = dataUrl.split(",")[1];
+      resolve({ base64: base64Data, mimeType: "image/jpeg" });
     };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Nem sikerült betölteni a képfájlt."));
+    };
+
+    img.src = objectUrl;
   });
 }
 
-// 3. Hősnév párosítása az adatbázisban lévő pontos hero_id-val
+// Hősnév párosítása az adatbázisban lévő pontos hero_id-val
 function matchHeroId(rawName, allHeroes) {
   if (!rawName) return null;
   const clean = rawName.toLowerCase().replace(/[^a-z0-9]/g, "");
-  
-  // Pontos egyezés keresése
-  const exact = allHeroes.find(h => 
-    h.id.replace(/[^a-z0-9]/g, "") === clean || 
+
+  const exact = allHeroes.find(h =>
+    h.id.replace(/[^a-z0-9]/g, "") === clean ||
     h.name.toLowerCase().replace(/[^a-z0-9]/g, "") === clean
   );
   if (exact) return exact.id;
 
-  // Részleges egyezés (pl. ha levágódott a név vége)
-  const partial = allHeroes.find(h => 
-    h.id.replace(/[^a-z0-9]/g, "").includes(clean) || 
+  const partial = allHeroes.find(h =>
+    h.id.replace(/[^a-z0-9]/g, "").includes(clean) ||
     clean.includes(h.id.replace(/[^a-z0-9]/g, ""))
   );
   return partial ? partial.id : clean;
 }
 
-// 4. Egyetlen Victory Statistics képernyőfotó kiolvasása Gemini API-val
+// Egyetlen csata képernyőfotó kiolvasása Gemini API-val
 async function parseScreenshotWithGemini(file) {
   const apiKey = getApiKey();
   if (!apiKey) {
@@ -54,20 +74,23 @@ async function parseScreenshotWithGemini(file) {
 
   const allHeroes = await db.heroes_master.toArray();
   const validHeroNames = allHeroes.map(h => h.name).join(", ");
-  const { base64, mimeType } = await fileToBase64(file);
+  const { base64, mimeType } = await compressImageFile(file);
 
   const prompt = `
-    Elemezd ezt a Hero Wars: Alliance 'Victory Statistics' csata végeredmény képernyőfotót!
-    Olvasd ki a BAL oldali csapat (5 hős) és a JOBB oldali csapat (5 hős) adatait, valamint állapítsd meg, melyik oldal nyert (ahol a 'VICTORY' felirat vagy a korona/győztes jelzés van, jellemzően a bal oldal).
-    
-    Csak ezeket a hivatalos hősneveket használd: [${validHeroNames}].
-    Minden hősnél olvasd ki a 4 számot pontosan (szóközök nélkül, egész számként):
-    1. power (a hős ikonja mellett/alatt lévő erőszám)
-    2. damage_dealt (első oszlop: kard ikon / okozott sebzés)
-    3. damage_taken (második oszlop: pajzs ikon / elszenvedett sebzés)
-    4. healing (harmadik oszlop: kereszt ikon / gyógyítás)
+    Analyze this Hero Wars: Alliance 'Victory Statistics' or 'Defeat Statistics' battle result screenshot.
+    Check the header text at the top center:
+    - If it says 'VICTORY', the LEFT team won ("winner_side": "LEFT").
+    - If it says 'DEFEAT', the RIGHT team won ("winner_side": "RIGHT").
 
-    KIZÁRÓLAG érvényes JSON formátumban válaszolj, markdown jelölések nélkül, pontosan ezzel a szerkezettel:
+    Extract the 5 heroes on the LEFT team and the 5 heroes on the RIGHT team.
+    Use ONLY these official hero names: [${validHeroNames}].
+    For each hero, extract these 4 integers (no spaces):
+    1. power (hero power number next to portrait)
+    2. damage_dealt (1st stat column: sword icon)
+    3. damage_taken (2nd stat column: shield icon)
+    4. healing (3rd stat column: cross icon)
+
+    Respond ONLY with valid JSON matching this exact schema:
     {
       "winner_side": "LEFT",
       "left_team": [
@@ -100,16 +123,15 @@ async function parseScreenshotWithGemini(file) {
 
   if (!response.ok) {
     const errText = await response.text();
-    throw new Error(`Gemini API hiba (${response.status}): ${errText}`);
+    throw new Error(`API (${response.status}): ${errText.slice(0, 120)}`);
   }
 
   const result = await response.json();
   const rawJsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawJsonText) throw new Error("Nem érkezett válasz a képfelismerőtől.");
+  if (!rawJsonText) throw new Error("Empty response from Gemini.");
 
   const parsed = JSON.parse(rawJsonText);
 
-  // Hősnevek átalakítása hero_id-ra és harctéri sorrendbe (Slot 1-5) rendezése
   const formatTeam = (team) => {
     const mapped = (team || []).map(member => ({
       hero_id: matchHeroId(member.name, allHeroes),
@@ -130,7 +152,7 @@ async function parseScreenshotWithGemini(file) {
   };
 }
 
-// 5. Tömeges képfeldolgozás (egyszerre több képernyőfotóhoz, állapotjelzéssel)
+// Tömeges képfeldolgozás
 async function processBatchScreenshots(fileList, onProgress) {
   const results = [];
   const files = Array.from(fileList);
@@ -143,7 +165,6 @@ async function processBatchScreenshots(fileList, onProgress) {
     } catch (error) {
       results.push({ status: "error", fileName: files[i].name, error: error.message });
     }
-    // Rövid szünet több kép esetén az API limit védelméért
     if (i < files.length - 1) {
       await new Promise(r => setTimeout(r, 800));
     }
