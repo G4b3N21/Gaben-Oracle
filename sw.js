@@ -1,4 +1,4 @@
-const CACHE_NAME = "gaben-oracle-v1";
+const CACHE_NAME = "gaben-oracle-v2";
 const ASSETS = [
   "./",
   "./index.html",
