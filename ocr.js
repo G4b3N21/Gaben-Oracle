@@ -102,7 +102,7 @@ async function parseScreenshotWithGemini(file) {
     }
   `;
 
-    const apiBase = "https://googleapis.com";
+    const apiBase = "https://generativelanguage.googleapis.com";
   const url = apiBase + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey);
 
   const response = await fetch(url, {
