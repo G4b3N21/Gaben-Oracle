@@ -113,6 +113,7 @@ async function parseScreenshotWithGemini(file) {
     !m.name.includes("audio") &&
     !m.name.includes("tts") &&
     !m.name.includes("thinking") &&
+    !m.name.includes("preview") &&
     (m.supportedGenerationMethods || []).includes("generateContent")
   );
   const flashModel = validModels[validModels.length - 1] || validModels[0];
