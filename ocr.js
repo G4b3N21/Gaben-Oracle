@@ -102,7 +102,8 @@ async function parseScreenshotWithGemini(file) {
     }
   `;
 
-  const url = `https://googleapis.com{encodeURIComponent(apiKey)}`;
+    const apiBase = "https://googleapis.com";
+  const url = apiBase + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey);
 
   const response = await fetch(url, {
     method: "POST",
