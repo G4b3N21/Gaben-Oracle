@@ -102,10 +102,22 @@ async function parseScreenshotWithGemini(file) {
     }
   `;
 
-    const apiBase = "https://generativelanguage.googleapis.com";
-  const url = apiBase + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey);
+     const apiBase = "https://generativelanguage.googleapis.com";
+
+  // Automatikusan megkeresi az API kulcsodhoz elérhető legújabb Flash modellt
+  const listRes = await fetch(apiBase + "/v1beta/models?key=" + encodeURIComponent(apiKey));
+  const listData = await listRes.json();
+  const flashModel = (listData.models || []).find(m =>
+    m.name.includes("flash") &&
+    !m.name.includes("lite") &&
+    (m.supportedGenerationMethods || []).includes("generateContent")
+  );
+  const modelPath = flashModel ? flashModel.name : "models/gemini-2.5-flash-latest";
+
+  const url = apiBase + "/v1beta/" + modelPath + ":generateContent?key=" + encodeURIComponent(apiKey);
 
   const response = await fetch(url, {
+
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
