@@ -399,6 +399,7 @@ async function renderBattleHistory() {
       </details>
     `;
   }).join("");
+}
 
 
 // 4. MY ROSTER FÜL
