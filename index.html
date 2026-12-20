@@ -250,14 +250,24 @@
           <div id="stagingList" class="staging-list"></div>
         </div>
 
-        <!-- Saved Battle Archive -->
+               <!-- Saved Battle Archive -->
         <div class="card">
           <div class="card-header-row">
-            <span class="card-eyebrow">TRAINING ARCHIVE</span>
+            <span class="card-eyebrow">BATTLE ARCHIVE</span>
             <span class="badge-cyan" id="archiveTotalBadge">0 Saved</span>
+          </div>
+          <div class="two-col" style="margin-bottom: 10px;">
+            <select id="archiveModeFilter" class="dark-select">
+              <option value="ALL">All Modes</option>
+              <option value="Training">Training</option>
+              <option value="GW">Guild War (GW)</option>
+              <option value="GC">Global (GC)</option>
+            </select>
+            <input type="text" id="archiveHeroSearch" class="dark-input" placeholder="Search hero..." />
           </div>
           <div id="battleHistoryList" class="history-list"></div>
         </div>
+
 
       </section>
 
