@@ -2,11 +2,10 @@
 
 let allHeroesCache = [];
 let myRosterMap = new Map();
-let currentSimMode = "counter"; // "counter" | "manual"
+let currentSimMode = "counter";
 let parsedStagingBattles = [];
 let top3ResultsCache = [];
 
-// Toast üzenet megjelenítése
 function showToast(msg) {
   const toast = document.getElementById("toast");
   toast.textContent = msg;
@@ -14,7 +13,6 @@ function showToast(msg) {
   setTimeout(() => toast.classList.add("hidden"), 2800);
 }
 
-// Alkalmazás indítása
 document.addEventListener("DOMContentLoaded", async () => {
   await initDatabase();
   await refreshGlobalData();
@@ -24,7 +22,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupRosterTab();
   setupSettingsTab();
 
-  // Service Worker regisztráció
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
@@ -42,7 +39,7 @@ async function refreshGlobalData() {
   document.getElementById("masterHeroCount").textContent = `${allHeroesCache.length} Heroes`;
 }
 
-// 1. ALSÓ NAVIGÁCIÓ
+// 1. NAVIGATION
 function setupNavigation() {
   const navBtns = document.querySelectorAll(".nav-item");
   const panels = document.querySelectorAll(".tab-panel");
@@ -67,7 +64,7 @@ function setupNavigation() {
   });
 }
 
-// 2. ORACLE (SIM & COUNTER) FÜL
+// 2. ORACLE TAB
 function setupOracleTab() {
   buildLineupInputs("enemyInputsContainer", "enemy", false);
   buildLineupInputs("myInputsContainer", "my", true);
@@ -203,7 +200,6 @@ function displaySimulationResult(res) {
   winEl.innerHTML = `${prob.toFixed(1)}% <span class="win-word">WIN</span>`;
   winEl.className = "win-percent " + (prob >= 70 ? "" : prob >= 45 ? "mid" : "low");
 
-  // Félkörív mérő (157 = teljes hossz)
   const offset = 157 - (157 * (prob / 100));
   arcEl.style.strokeDashoffset = offset;
   arcEl.style.stroke = prob >= 70 ? "#10B981" : prob >= 45 ? "#F59E0B" : "#EF4444";
@@ -222,7 +218,6 @@ function displaySimulationResult(res) {
   const midHero = heroMap.get(res.mySorted[2]?.hero_id)?.name || "Slot 3";
   document.getElementById("metricKeyFactor").textContent = `Pos 3: ${midHero}`;
 
-  // POS 1 - POS 5 kártyák kirajzolása
   const listEl = document.getElementById("sortedRosterList");
   listEl.innerHTML = res.mySorted.map(member => {
     const info = heroMap.get(member.hero_id) || { name: member.hero_id, role: "?", faction: "?" };
@@ -240,8 +235,7 @@ function displaySimulationResult(res) {
     `;
   }).join("");
 }
-
-// 3. HISTORY & BATCH OCR UPLOAD FÜL
+// 3. HISTORY & BATCH OCR TAB
 function setupHistoryTab() {
   const fileInput = document.getElementById("screenshotInput");
   fileInput.addEventListener("change", async (e) => {
@@ -290,8 +284,8 @@ function setupHistoryTab() {
     await renderBattleHistory();
   });
 
-document.getElementById("archiveModeFilter").addEventListener("change", renderBattleHistory);
-  document.getElementById("archiveHeroSearch").addEventListener("input", renderBattleHistory);
+  document.getElementById("archiveModeFilter")?.addEventListener("change", renderBattleHistory);
+  document.getElementById("archiveHeroSearch")?.addEventListener("input", renderBattleHistory);
 }
 
 function renderStagingArea() {
@@ -316,8 +310,11 @@ function renderStagingArea() {
     return `
       <div class="battle-card-item">
         <div class="battle-card-top">
-          <span class="badge-gold">${b.mode} • Dominance: ${Math.round(dom * 100)}%</span>
-          <button class="text-btn" onclick="removeStagingItem(${idx})">Remove</button>
+          <span class="badge-gold">${b.mode} • Dom: ${Math.round(dom * 100)}%</span>
+          <div style="display:flex; gap:10px;">
+            <button class="text-btn" style="color:var(--gold)" onclick="swapStagingWinner(${idx})">⇄ Swap Win</button>
+            <button class="text-btn" onclick="removeStagingItem(${idx})">Remove</button>
+          </div>
         </div>
         <div class="teams-vs">
           <div class="win-line">WIN (1→5): ${winNames}</div>
@@ -327,6 +324,12 @@ function renderStagingArea() {
     `;
   }).join("");
 }
+
+window.swapStagingWinner = function(idx) {
+  const item = parsedStagingBattles[idx];
+  item.winner_side = item.winner_side === "LEFT" ? "RIGHT" : "LEFT";
+  renderStagingArea();
+};
 
 window.removeStagingItem = function(idx) {
   parsedStagingBattles.splice(idx, 1);
@@ -359,7 +362,7 @@ async function renderBattleHistory() {
     return;
   }
 
-    listEl.innerHTML = filtered.slice(0, 100).map(b => {
+  listEl.innerHTML = filtered.slice(0, 100).map(b => {
     const parts = participants.filter(p => p.battle_id === b.battle_id);
     const winTeam = parts.filter(p => p.side === "WIN").sort((a, x) => a.slot_position - x.slot_position);
     const loseTeam = parts.filter(p => p.side === "LOSE").sort((a, x) => a.slot_position - x.slot_position);
@@ -401,8 +404,7 @@ async function renderBattleHistory() {
   }).join("");
 }
 
-
-// 4. MY ROSTER FÜL
+// 4. MY ROSTER TAB
 function setupRosterTab() {
   document.getElementById("rosterSearchInput").addEventListener("input", renderMyRoster);
 }
@@ -455,7 +457,7 @@ async function renderMyRoster() {
   });
 }
 
-// 5. SETTINGS & POSITION ORDER FÜL
+// 5. SETTINGS TAB
 function setupSettingsTab() {
   const apiInput = document.getElementById("apiKeyInput");
   const existingKey = getApiKey();
