@@ -107,12 +107,17 @@ async function parseScreenshotWithGemini(file) {
   // Automatikusan megkeresi az API kulcsodhoz elérhető legújabb Flash modellt
   const listRes = await fetch(apiBase + "/v1beta/models?key=" + encodeURIComponent(apiKey));
   const listData = await listRes.json();
-  const flashModel = (listData.models || []).find(m =>
+    const validModels = (listData.models || []).filter(m =>
     m.name.includes("flash") &&
     !m.name.includes("lite") &&
+    !m.name.includes("audio") &&
+    !m.name.includes("tts") &&
+    !m.name.includes("thinking") &&
     (m.supportedGenerationMethods || []).includes("generateContent")
   );
+  const flashModel = validModels[validModels.length - 1] || validModels[0];
   const modelPath = flashModel ? flashModel.name : "models/gemini-2.5-flash-latest";
+
 
   const url = apiBase + "/v1beta/" + modelPath + ":generateContent?key=" + encodeURIComponent(apiKey);
 
