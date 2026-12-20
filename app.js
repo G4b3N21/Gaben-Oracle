@@ -359,27 +359,46 @@ async function renderBattleHistory() {
     return;
   }
 
-  listEl.innerHTML = filtered.slice(0, 100).map(b => {
+    listEl.innerHTML = filtered.slice(0, 100).map(b => {
     const parts = participants.filter(p => p.battle_id === b.battle_id);
-    const winStr = parts.filter(p => p.side === "WIN").sort((a, x) => a.slot_position - x.slot_position)
-      .map(p => heroMap.get(p.hero_id) || p.hero_id).join(" → ");
-    const loseStr = parts.filter(p => p.side === "LOSE").sort((a, x) => a.slot_position - x.slot_position)
-      .map(p => heroMap.get(p.hero_id) || p.hero_id).join(" → ");
+    const winTeam = parts.filter(p => p.side === "WIN").sort((a, x) => a.slot_position - x.slot_position);
+    const loseTeam = parts.filter(p => p.side === "LOSE").sort((a, x) => a.slot_position - x.slot_position);
+
+    const winStr = winTeam.map(p => heroMap.get(p.hero_id) || p.hero_id).join(" → ");
+    const loseStr = loseTeam.map(p => heroMap.get(p.hero_id) || p.hero_id).join(" → ");
+
+    const winPowK = Math.round((b.win_total_power || 0) / 1000);
+    const losePowK = Math.round((b.lose_total_power || 0) / 1000);
+
+    const renderHeroStats = (team, labelColor) => team.map(p => `
+      <div style="display:flex; justify-content:space-between; font-size:11px; padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+        <span style="color:${labelColor}; font-weight:600;">#${p.slot_position} ${heroMap.get(p.hero_id) || p.hero_id}</span>
+        <span style="color:var(--gold);">${p.power.toLocaleString()}</span>
+        <span style="color:var(--text-muted);">⚔️ ${Math.round(p.damage_dealt / 1000)}K | 🛡️ ${Math.round(p.damage_taken / 1000)}K</span>
+      </div>
+    `).join("");
 
     return `
-      <div class="battle-card-item">
-        <div class="battle-card-top">
-          <span class="badge-cyan">#${b.battle_id} • ${b.mode} • Dom: ${Math.round(b.dominance_score * 100)}%</span>
-          <span style="color:var(--text-muted)">Diff: ${b.power_diff >= 0 ? "+" : ""}${Math.round(b.power_diff / 1000)}K</span>
+      <details class="battle-card-item">
+        <summary style="list-style:none; cursor:pointer;">
+          <div class="battle-card-top">
+            <span class="badge-cyan">#${b.battle_id} • ${b.mode} • Dom: ${Math.round(b.dominance_score * 100)}%</span>
+            <span style="color:var(--text-muted); font-weight:600;">${winPowK}K vs ${losePowK}K (${b.power_diff >= 0 ? "+" : ""}${Math.round(b.power_diff / 1000)}K)</span>
+          </div>
+          <div class="teams-vs">
+            <div class="win-line">WIN: ${winStr}</div>
+            <div class="lose-line">LOSE: ${loseStr}</div>
+          </div>
+        </summary>
+        <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border-subtle);">
+          <div style="font-size:10px; color:var(--green); font-weight:700; margin-bottom:4px;">WINNER DETAILS (POWER • DMG • TAKEN)</div>
+          ${renderHeroStats(winTeam, "var(--green)")}
+          <div style="font-size:10px; color:var(--red); font-weight:700; margin:8px 0 4px;">LOSER DETAILS (POWER • DMG • TAKEN)</div>
+          ${renderHeroStats(loseTeam, "var(--text-main)")}
         </div>
-        <div class="teams-vs">
-          <div class="win-line">WIN: ${winStr}</div>
-          <div class="lose-line">LOSE: ${loseStr}</div>
-        </div>
-      </div>
+      </details>
     `;
   }).join("");
-}
 
 
 // 4. MY ROSTER FÜL
