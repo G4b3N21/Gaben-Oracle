@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0F19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Gaben Oracle — Battle Simulator & Archive</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.jpg" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Dexie.js (IndexedDB Wrapper) -->
+ <script src="https://unpkg.com"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+            <circle cx="12" cy="12" r="3.5"></circle>
+            <line x1="12" y1="2" x2="12" y2="8.5"></line>
+            <line x1="12" y1="15.5" x2="12" y2="22"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1><span class="gold-text">GABEN</span> ORACLE</h1>
+          <p>BATTLE SIMULATOR &amp; ARCHIVE</p>
+        </div>
+      </div>
+      <div class="header-badge" id="trainedBadge">
+        <span class="dot"></span>
+        <span id="trainedCountLabel">0 Battles</span>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="main-content">
+      
+      <!-- ================= TAB 1: ORACLE (SIM & COUNTER) ================= -->
+      <section id="tab-oracle" class="tab-panel active">
+        
+        <!-- Prediction Hero Card -->
+        <div class="card prediction-card">
+          <div class="prediction-top">
+            <div>
+              <span class="card-eyebrow" id="simModeTitle">ORACLE PREDICTION</span>
+              <div class="win-percent" id="winPercentDisplay">--.-% <span class="win-word">WIN</span></div>
+              <div class="trend-pill" id="powerDiffPill">Power Diff: 0</div>
+            </div>
+            <!-- Semi-circle Gauge -->
+            <div class="gauge-wrap">
+              <svg viewBox="0 0 120 70" class="gauge-svg">
+                <path d="M 10 60 A 50 50 0 0 1 110 60" class="gauge-bg" />
+                <path d="M 10 60 A 50 50 0 0 1 110 60" class="gauge-fill" id="gaugeArc" stroke-dasharray="157" stroke-dashoffset="157" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="confidence-bar">
+            <span class="cyan-dot"></span>
+            <span id="confidenceLabel">CONFIDENCE: AWAITING LINEUP</span>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-item">
+              <span class="metric-label">Trained Data:</span>
+              <span class="metric-val" id="metricTrainedCount">0 Matches</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">My / Enemy Power:</span>
+              <span class="metric-val" id="metricPowerRatio">0K / 0K</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Key Synergy:</span>
+              <span class="metric-val" id="metricKeyFactor">Pos 1–5 Order</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode Switcher: Auto Counter vs Manual Sim -->
+        <div class="segmented-control">
+          <button class="seg-btn active" data-simmode="counter" id="btnModeCounter">AUTO COUNTER (TOP 3)</button>
+          <button class="seg-btn" data-simmode="manual" id="btnModeManual">MANUAL LINEUP SIM</button>
+        </div>
+
+        <!-- Enemy Lineup Input Card -->
+        <div class="card">
+          <div class="card-header-row">
+            <span class="card-eyebrow">ENEMY TARGET LINEUP (5 HEROES)</span>
+            <button class="text-btn" id="btnClearEnemy">Clear</button>
+          </div>
+          <div id="enemyInputsContainer" class="lineup-inputs"></div>
+        </div>
+
+        <!-- Manual My Team Input Card (Hidden in Auto Counter mode) -->
+        <div class="card hidden" id="manualMyTeamCard">
+          <div class="card-header-row">
+            <span class="card-eyebrow">MY TEST LINEUP (AUTO-LOADS ROSTER POWER)</span>
+            <button class="text-btn" id="btnClearMy">Clear</button>
+          </div>
+          <div id="myInputsContainer" class="lineup-inputs"></div>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="action-grid">
+          <button class="btn-primary" id="btnRunOracle">
+            <span class="btn-icon">⚡</span> <span id="btnRunOracleText">FIND COUNTERS</span>
+          </button>
+          <button class="btn-secondary" id="btnQuickUploadJump">
+            <span class="btn-icon">📷</span> UPLOAD SCREENSHOTS
+          </button>
+        </div>
+
+        <!-- Recommended / Simulated Live Roster Output -->
+        <div class="card" id="oracleResultsCard">
+          <div class="card-header-row">
+            <span class="card-eyebrow" id="resultsHeaderLabel">RECOMMENDED BATTLE ROSTER • LIVE ORDER</span>
+            <div class="top3-pills hidden" id="top3Selector"></div>
+          </div>
+          <div id="sortedRosterList" class="pos-roster-list">
+            <div class="empty-hint">Select 5 enemy heroes above and tap <strong>FIND COUNTERS</strong>.</div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= TAB 2: HISTORY & BATCH UPLOAD ================= -->
+      <section id="tab-history" class="tab-panel">
+        
+        <!-- Batch Screenshot Upload Card -->
+        <div class="card upload-card">
+          <span class="card-eyebrow">BATCH VICTORY STATISTICS OCR</span>
+          <p class="sub-desc">Select multiple Hero Wars "Victory Statistics" screenshots at once. Heroes are auto-sorted by battlefield position.</p>
+          
+          <div class="upload-controls">
+            <select id="uploadBattleMode" class="dark-select">
+              <option value="Training">Mode: Training</option>
+              <option value="GW">Mode: Guild War (GW)</option>
+              <option value="GC">Mode: Global Championship</option>
+            </select>
+            <label class="btn-primary file-upload-btn">
+              <span>📷 SELECT SCREENSHOTS</span>
+              <input type="file" id="screenshotInput" accept="image/*" multiple hidden />
+            </label>
+          </div>
+
+          <div id="ocrProgressBox" class="progress-box hidden">
+            <div class="progress-text" id="ocrProgressText">Processing 1 / 5...</div>
+            <div class="progress-track"><div class="progress-bar" id="ocrProgressBar"></div></div>
+          </div>
+        </div>
+
+        <!-- Parsed Preview Staging Area -->
+        <div id="stagingArea" class="hidden">
+          <div class="staging-header">
+            <span class="card-eyebrow" id="stagingTitle">PARSED BATTLES PREVIEW (0)</span>
+            <button class="btn-primary sm-btn" id="btnSaveAllParsed">💾 SAVE ALL TO DB</button>
+          </div>
+          <div id="stagingList" class="staging-list"></div>
+        </div>
+
+        <!-- Saved Battle Archive -->
+        <div class="card">
+          <div class="card-header-row">
+            <span class="card-eyebrow">TRAINING ARCHIVE</span>
+            <span class="badge-cyan" id="archiveTotalBadge">0 Saved</span>
+          </div>
+          <div id="battleHistoryList" class="history-list"></div>
+        </div>
+
+      </section>
+
+      <!-- ================= TAB 3: MY ROSTER ================= -->
+      <section id="tab-roster" class="tab-panel">
+        <div class="card">
+          <div class="card-header-row">
+            <span class="card-eyebrow">MY HERO ROSTER (CURRENT POWER)</span>
+            <span class="badge-gold" id="activeRosterCount">0 Active</span>
+          </div>
+          <p class="sub-desc">Update your own heroes' power here. Only active heroes are used for Auto Counter suggestions.</p>
+          <input type="text" id="rosterSearchInput" class="dark-input" placeholder="Search hero name or faction..." />
+        </div>
+
+        <div id="myRosterList" class="roster-grid"></div>
+      </section>
+
+      <!-- ================= TAB 4: DATABASE & SETTINGS ================= -->
+      <section id="tab-settings" class="tab-panel">
+        
+        <!-- Gemini API Key Card -->
+        <div class="card">
+          <span class="card-eyebrow">GEMINI VISION API CONFIGURATION</span>
+          <p class="sub-desc">Stored locally on your device only (never uploaded to GitHub). Required for screenshot OCR.</p>
+          <div class="input-group-row">
+            <input type="password" id="apiKeyInput" class="dark-input" placeholder="Paste AIzaSy... Gemini API Key" />
+            <button class="btn-primary sm-btn" id="btnSaveApiKey">SAVE</button>
+          </div>
+          <div id="apiKeyStatus" class="status-note"></div>
+        </div>
+
+        <!-- Backup Export / Import Card -->
+        <div class="card">
+          <span class="card-eyebrow">DATABASE BACKUP (JSON)</span>
+          <p class="sub-desc">Export your trained battles, custom heroes, and roster power to a file, or restore a previous backup.</p>
+          <div class="action-grid">
+            <button class="btn-secondary" id="btnExportJson">⬇ EXPORT BACKUP</button>
+            <label class="btn-secondary file-upload-btn">
+              <span>⬆ IMPORT BACKUP</span>
+              <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <!-- Insert New Hero into Position Order -->
+        <div class="card">
+          <span class="card-eyebrow">ADD NEW HERO TO POSITION ORDER</span>
+          <p class="sub-desc">When a new hero releases, insert them directly behind the hero they stand after in battle.</p>
+        <!-- Insert New Hero into Position Order -->
+        <div class="card">
+          <span class="card-eyebrow">ADD NEW HERO TO POSITION ORDER</span>
+          <p class="sub-desc">When a new hero releases, insert them directly behind the hero they stand after in battle.</p>
+          <div class="form-stack">
+            <input type="text" id="newHeroName" class="dark-input" placeholder="New Hero Name (e.g. Tristan)" />
+            <select id="newHeroAfterSelect" class="dark-select"></select>
+            <div class="two-col">
+              <select id="newHeroRole" class="dark-select">
+                <option value="Tank">Role: Tank</option>
+                <option value="Warrior">Role: Warrior</option>
+                <option value="Marksman">Role: Marksman</option>
+                <option value="Mage">Role: Mage</option>
+                <option value="Control">Role: Control</option>
+                <option value="Support">Role: Support</option>
+                <option value="Healer">Role: Healer</option>
+              </select>
+              <select id="newHeroFaction" class="dark-select">
+                <option value="Eternity">Eternity</option>
+                <option value="Chaos">Chaos</option>
+                <option value="Honor">Honor</option>
+                <option value="Progress">Progress</option>
+                <option value="Nature">Nature</option>
+                <option value="Mystery">Mystery</option>
+              </select>
+            </div>
+            <button class="btn-primary" id="btnAddNewHero">+ INSERT HERO</button>
+          </div>
+        </div>
+
+        <!-- Master Position List -->
+        <div class="card">
+          <div class="card-header-row">
+            <span class="card-eyebrow">BATTLEFIELD POSITION ORDER (FRONT → BACK)</span>
+            <span class="badge-cyan" id="masterHeroCount">81 Heroes</span>
+          </div>
+          <div id="masterPositionList" class="position-order-list"></div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="tab-oracle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span>Oracle</span>
+      </button>
+      <button class="nav-item" data-tab="tab-history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15 15"></polyline>
+        </svg>
+        <span>History</span>
+      </button>
+      <button class="nav-item" data-tab="tab-roster">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>My Roster</span>
+      </button>
+      <button class="nav-item" data-tab="tab-settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- MODULES -->
+  <script src="heroes_data.js"></script>
+  <script src="db.js"></script>
+  <script src="ocr.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
