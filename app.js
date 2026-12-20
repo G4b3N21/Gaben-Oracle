@@ -289,6 +289,9 @@ function setupHistoryTab() {
     await refreshGlobalData();
     await renderBattleHistory();
   });
+
+document.getElementById("archiveModeFilter").addEventListener("change", renderBattleHistory);
+  document.getElementById("archiveHeroSearch").addEventListener("input", renderBattleHistory);
 }
 
 function renderStagingArea() {
@@ -331,17 +334,32 @@ window.removeStagingItem = function(idx) {
 };
 
 async function renderBattleHistory() {
-  const battles = await db.battles.orderBy("battle_id").reverse().limit(30).toArray();
+  const modeFilter = document.getElementById("archiveModeFilter")?.value || "ALL";
+  const heroQuery = (document.getElementById("archiveHeroSearch")?.value || "").toLowerCase().trim();
+
+  const allBattles = await db.battles.orderBy("battle_id").reverse().toArray();
   const participants = await db.battle_participants.toArray();
   const heroMap = new Map(allHeroesCache.map(h => [h.id, h.name]));
 
+  const filtered = allBattles.filter(b => {
+    if (modeFilter !== "ALL" && b.mode !== modeFilter) return false;
+    if (heroQuery) {
+      const parts = participants.filter(p => p.battle_id === b.battle_id);
+      const hasHero = parts.some(p => (heroMap.get(p.hero_id) || p.hero_id).toLowerCase().includes(heroQuery));
+      if (!hasHero) return false;
+    }
+    return true;
+  });
+
+  document.getElementById("archiveTotalBadge").textContent = `${filtered.length} / ${allBattles.length}`;
+
   const listEl = document.getElementById("battleHistoryList");
-  if (!battles.length) {
-    listEl.innerHTML = `<div class="empty-hint">No battles archived yet. Upload Victory Statistics screenshots above!</div>`;
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty-hint">No matching battles found.</div>`;
     return;
   }
 
-  listEl.innerHTML = battles.map(b => {
+  listEl.innerHTML = filtered.slice(0, 100).map(b => {
     const parts = participants.filter(p => p.battle_id === b.battle_id);
     const winStr = parts.filter(p => p.side === "WIN").sort((a, x) => a.slot_position - x.slot_position)
       .map(p => heroMap.get(p.hero_id) || p.hero_id).join(" → ");
@@ -362,6 +380,7 @@ async function renderBattleHistory() {
     `;
   }).join("");
 }
+
 
 // 4. MY ROSTER FÜL
 function setupRosterTab() {
