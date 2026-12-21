@@ -399,6 +399,10 @@ async function renderBattleHistory() {
           ${renderHeroStats(winTeam, "var(--green)")}
           <div style="font-size:10px; color:var(--red); font-weight:700; margin:8px 0 4px;">LOSER DETAILS (POWER • DMG • TAKEN)</div>
           ${renderHeroStats(loseTeam, "var(--text-main)")}
+                    <div style="display:flex; gap:16px; margin-top:10px;">
+            <button class="text-btn" style="color:var(--gold)" onclick="editBattle(${b.battle_id}, this)">Edit</button>
+            <button class="text-btn" style="color:var(--red)" onclick="removeBattle(${b.battle_id})">Delete</button>
+          </div>
         </div>
       </details>
     `;
@@ -561,3 +565,45 @@ function setupManualImport() {
     }
   });
 }
+window.removeBattle = async function(battleId) {
+  if (!confirm(`Delete battle #${battleId}?`)) return;
+  await deleteBattle(battleId);
+  await refreshGlobalData();
+  await renderBattleHistory();
+  showToast("Battle deleted.");
+};
+
+window.editBattle = async function(battleId, btn) {
+  const card = btn.closest(".battle-card-item");
+  if (card.querySelector(".battle-editor")) return;
+
+  const parts = await db.battle_participants.where("battle_id").equals(battleId).toArray();
+  parts.sort((a, b) => b.side.localeCompare(a.side) || a.slot_position - b.slot_position);
+  const heroes = [...allHeroesCache].sort((a, b) => a.name.localeCompare(b.name));
+
+  const editor = document.createElement("div");
+  editor.className = "battle-editor";
+  editor.innerHTML = parts.map(p => {
+    const unknown = heroes.some(h => h.id === p.hero_id)
+      ? "" : `<option value="${p.hero_id}" selected>Unknown: ${p.hero_id}</option>`;
+    const options = heroes.map(h =>
+      `<option value="${h.id}" ${h.id === p.hero_id ? "selected" : ""}>${h.name}</option>`).join("");
+    return `<div style="display:flex; gap:8px; align-items:center; margin-top:6px;">
+      <small style="width:40px;">${p.side}</small>
+      <select class="dark-select" data-pid="${p.id}">${unknown}${options}</select>
+    </div>`;
+  }).join("") + `<button class="text-btn" style="color:var(--green); margin-top:10px;">Save changes</button>`;
+  card.appendChild(editor);
+
+  editor.querySelector("button").addEventListener("click", async () => {
+    const changes = {};
+    editor.querySelectorAll("select").forEach(s => changes[s.dataset.pid] = s.value);
+    try {
+      await updateBattleHeroes(battleId, changes);
+      await renderBattleHistory();
+      showToast("Battle updated.");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+};
