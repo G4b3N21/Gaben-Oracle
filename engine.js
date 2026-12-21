@@ -59,7 +59,7 @@ async function simulateMatchup(myTeamRaw, enemyTeamRaw, preloadedDataset = null,
 
   const myTotalPower = myTeam.reduce((s, h) => s + Number(h.power || 0), 0);
   const enemyTotalPower = enemyTeam.reduce((s, h) => s + Number(h.power || 0), 0);
-  const currentPowerRatio = enemyTotalPower > 0 ? (myTotalPower / enemyTotalPower) : 1.0;
+  const currentPowerRatio = enemyTeam.every(h => Number(h.power) > 0) ? myTotalPower / enemyTotalPower : 1.0;
 
   if (dataset.length === 0) {
     // Ha még 0 csata van az adatbázisban, tiszta erőarányból ad alapbecslést
@@ -150,7 +150,7 @@ async function simulateMatchup(myTeamRaw, enemyTeamRaw, preloadedDataset = null,
 // 4. COUNTER-AJÁNLÓ: Megkeresi a Top 3 legjobb saját csapatodat az ellenfél ellen
 async function recommendBestCounters(enemyTeamRaw, topN = 3) {
   const allHeroes = await db.heroes_master.toArray();
-  const myRoster = await db.my_roster.filter(h => h.is_active && h.current_power > 0).toArray();
+   const myRoster = await db.my_roster.filter(h => h.current_power > 0).toArray();
   const dataset = await loadTrainingDataset();
 
   if (myRoster.length < 5) {
