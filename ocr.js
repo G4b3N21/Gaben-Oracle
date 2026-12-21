@@ -191,3 +191,55 @@ async function processBatchScreenshots(fileList, onProgress) {
 
   return results;
 }
+// Kézi (szöveges) bevitel: ugyanazt adja vissza, mint a parseScreenshotWithGemini
+function parseNumber(text) {
+  const t = (text || "").replace(/\s/g, "").toLowerCase();
+  if (!t) return NaN;
+  const short = t.match(/^(\d+(?:[.,]\d+)?)([km])$/);
+  if (short) {
+    return Math.round(parseFloat(short[1].replace(",", ".")) * (short[2] === "k" ? 1e3 : 1e6));
+  }
+  return /^\d+([.,]\d{3})*$/.test(t) ? Number(t.replace(/[.,]/g, "")) : NaN;
+}
+
+async function parseManualBattle(text) {
+  const allHeroes = await db.heroes_master.toArray();
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+
+  const header = (lines.shift() || "").toUpperCase();
+  if (header !== "VICTORY" && header !== "DEFEAT") {
+    throw new Error("Az első sor VICTORY vagy DEFEAT legyen.");
+  }
+
+  const teams = { BAL: [], JOBB: [] };
+  let side = null;
+
+  for (const line of lines) {
+    if (teams[line.toUpperCase()]) { side = line.toUpperCase(); continue; }
+    if (!side) throw new Error("A hősök elé írd ki: BAL vagy JOBB.");
+
+    const [name, ...rest] = line.split(";").map(p => p.trim());
+    const nums = rest.map(parseNumber);
+    if (nums.length !== 4 || nums.some(Number.isNaN)) {
+      throw new Error("Hibás sor: " + line);
+    }
+
+    const hero = allHeroes.find(h => norm(h.name) === norm(name) || norm(h.id) === norm(name));
+    if (!hero) throw new Error("Ismeretlen hős: " + name);
+
+    const [power, damage_dealt, damage_taken, healing] = nums;
+    teams[side].push({ hero_id: hero.id, raw_name: hero.name, power, damage_dealt, damage_taken, healing });
+  }
+
+  if (teams.BAL.length !== 5 || teams.JOBB.length !== 5) {
+    throw new Error("Mindkét oldalon 5 hős kell.");
+  }
+
+  return {
+    fileName: "kézi bevitel",
+    winner_side: header === "DEFEAT" ? "RIGHT" : "LEFT",
+    left_team: sortTeamByPosition(teams.BAL, allHeroes),
+    right_team: sortTeamByPosition(teams.JOBB, allHeroes)
+  };
+}
