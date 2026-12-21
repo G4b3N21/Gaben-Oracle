@@ -97,7 +97,10 @@ function setupOracleTab() {
 function buildLineupInputs(containerId, prefix, autoFillMyPower) {
   const container = document.getElementById(containerId);
   container.innerHTML = "";
-
+  if (prefix === "enemy") {
+    buildEnemyPicker(container);
+    return;
+  }
   const sortedByName = [...allHeroesCache].sort((a, b) => a.name.localeCompare(b.name));
   const optionsHtml = `<option value="">-- Select Hero --</option>` +
     sortedByName.map(h => `<option value="${h.id}">${h.name} (${h.role})</option>`).join("");
@@ -605,3 +608,59 @@ window.editBattle = async function(battleId, btn) {
     }
   });
 };
+function buildEnemyPicker(container) {
+  container.innerHTML = `
+    <input type="search" class="dark-input hero-search" placeholder="🔍 Search hero..." autocomplete="off" />
+    <div class="hero-results" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+    <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px;">
+      ${[0, 1, 2, 3, 4].map(i => `
+        <div>
+          <input type="hidden" class="enemy-hero-select" />
+          <button type="button" class="hero-tile" style="width:100%; height:52px; border-radius:8px; border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text-muted); font-size:11px; font-weight:700; overflow-wrap:anywhere;">${i + 1}</button>
+          <input type="number" class="dark-input enemy-power-input" placeholder="Power" inputmode="numeric" style="margin-top:4px; padding:7px 2px; font-size:12px; text-align:center;" />
+        </div>`).join("")}
+    </div>`;
+
+  const search = container.querySelector(".hero-search");
+  const results = container.querySelector(".hero-results");
+  const slots = container.querySelectorAll(".enemy-hero-select");
+  const tiles = container.querySelectorAll(".hero-tile");
+  const powers = container.querySelectorAll(".enemy-power-input");
+
+  function setSlot(i, hero) {
+    slots[i].value = hero ? hero.id : "";
+    tiles[i].textContent = hero ? `${hero.name} ✕` : i + 1;
+    tiles[i].style.borderColor = hero ? "var(--gold)" : "var(--border-subtle)";
+    tiles[i].style.color = hero ? "var(--text-main)" : "var(--text-muted)";
+    if (!hero) powers[i].value = "";
+  }
+
+  tiles.forEach((tile, i) => tile.addEventListener("click", () => setSlot(i, null)));
+
+  search.addEventListener("input", () => {
+    const q = search.value.toLowerCase().trim();
+    results.innerHTML = "";
+    if (!q) return;
+
+    const used = new Set([...slots].map(s => s.value));
+    allHeroesCache
+      .filter(h => h.name.toLowerCase().includes(q) && !used.has(h.id))
+      .sort((a, b) => b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q))
+      .slice(0, 8)
+      .forEach(hero => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "top3-pill";
+        btn.style.cssText = "padding:9px 12px; font-size:13px;";
+        btn.textContent = hero.name;
+        btn.addEventListener("click", () => {
+          const free = [...slots].findIndex(s => !s.value);
+          if (free === -1) return showToast("Lineup is full. Tap a hero to remove it.");
+          setSlot(free, hero);
+          search.value = "";
+          results.innerHTML = "";
+        });
+        results.appendChild(btn);
+      });
+  });
+}
