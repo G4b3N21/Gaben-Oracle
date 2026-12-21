@@ -155,46 +155,19 @@
           <div id="myInputsContainer" class="lineup-inputs"></div>
         </div>
 
-                <!-- Primary Action Buttons -->
+                       <!-- Primary Action Buttons -->
         <button class="btn-primary" id="btnRunOracle">
           <span class="btn-icon">⚡</span> <span id="btnRunOracleText">FIND COUNTERS</span>
         </button>
-        
+
         <!-- Prediction Hero Card -->
         <div class="card prediction-card hidden" id="predictionCard">
-          <div class="prediction-top">
-            <div>
-              <span class="card-eyebrow" id="simModeTitle">ORACLE PREDICTION</span>
-              <div class="win-percent" id="winPercentDisplay">--.-% <span class="win-word">WIN</span></div>
-              <div class="trend-pill" id="powerDiffPill">Power Diff: 0</div>
-            </div>
-            <div class="gauge-wrap">
-              <svg viewBox="0 0 120 70" class="gauge-svg">
-                <path d="M 10 60 A 50 50 0 0 1 110 60" class="gauge-bg" />
-                <path d="M 10 60 A 50 50 0 0 1 110 60" class="gauge-fill" id="gaugeArc" stroke-dasharray="157" stroke-dashoffset="157" />
-              </svg>
-            </div>
-          </div>
-
-          <div class="confidence-bar">
-            <span class="cyan-dot"></span>
-            <span id="confidenceLabel">CONFIDENCE: AWAITING LINEUP</span>
-          </div>
-
-          <div class="metrics-row">
-            <div class="metric-item">
-              <span class="metric-label">Trained Data:</span>
-              <span class="metric-val" id="metricTrainedCount">0 Matches</span>
-            </div>
-            <div class="metric-item">
-              <span class="metric-label">My / Enemy Power:</span>
-              <span class="metric-val" id="metricPowerRatio">0K / 0K</span>
-            </div>
-            <div class="metric-item">
-              <span class="metric-label">Key Synergy:</span>
-              <span class="metric-val" id="metricKeyFactor">Pos 1–5 Order</span>
-            </div>
-          </div>
+          <span class="card-eyebrow" id="simModeTitle">ORACLE PREDICTION</span>
+          <div class="win-percent" id="winPercentDisplay"></div>
+          <div class="progress-track"><div id="winBar" style="height:100%; width:0; transition:width .5s;"></div></div>
+          <div id="confidenceLabel" style="margin:10px 0; font-size:13px; font-weight:700;"></div>
+          <div class="trend-pill" id="powerDiffPill"></div>
+          <span class="hidden" id="metricTrainedCount"></span>
         </div>
         
         <!-- Recommended / Simulated Live Roster Output -->
