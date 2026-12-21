@@ -237,6 +237,7 @@ function displaySimulationResult(res) {
 }
 // 3. HISTORY & BATCH OCR TAB
 function setupHistoryTab() {
+  setupManualImport();
   const fileInput = document.getElementById("screenshotInput");
   fileInput.addEventListener("change", async (e) => {
     if (!e.target.files.length) return;
@@ -526,4 +527,37 @@ async function renderSettingsLists() {
       <span style="color:var(--cyan)">Index: ${h.pos}</span>
     </div>
   `).join("");
+}
+// Kézi (szöveges) bevitel a History fülön
+function setupManualImport() {
+  const box = document.createElement("details");
+  box.style.margin = "12px 0";
+  box.innerHTML = `
+    <summary style="cursor:pointer; color:var(--gold); font-weight:700;">✍️ Kézi bevitel szövegből</summary>
+    <textarea id="manualText" class="dark-input" rows="14" style="width:100%; box-sizing:border-box; margin-top:8px;"
+      placeholder="VICTORY&#10;BAL&#10;Dante; 150030; 1486581; 164112; 0&#10;...&#10;JOBB&#10;..."></textarea>
+    <button type="button" id="btnParseManual" style="margin-top:8px;">Beolvasás</button>
+    <div id="manualError" style="color:var(--red); margin-top:6px;"></div>
+  `;
+
+  const staging = document.getElementById("stagingArea");
+  staging.parentNode.insertBefore(box, staging);
+
+  const textEl = box.querySelector("#manualText");
+  const errorEl = box.querySelector("#manualError");
+  const button = box.querySelector("#btnParseManual");
+  button.className = document.getElementById("btnSaveAllParsed").className;
+
+  button.addEventListener("click", async () => {
+    errorEl.textContent = "";
+    try {
+      const battle = await parseManualBattle(textEl.value);
+      const mode = document.getElementById("uploadBattleMode").value;
+      parsedStagingBattles.push({ ...battle, mode });
+      renderStagingArea();
+      textEl.value = "";
+    } catch (err) {
+      errorEl.textContent = err.message;
+    }
+  });
 }
