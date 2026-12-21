@@ -132,6 +132,7 @@ function buildLineupInputs(containerId, prefix, autoFillMyPower) {
 function clearInputs(prefix) {
   document.querySelectorAll(`.${prefix}-hero-select`).forEach(s => s.value = "");
   document.querySelectorAll(`.${prefix}-power-input`).forEach(i => i.value = "");
+    if (prefix === "enemy") buildLineupInputs("enemyInputsContainer", "enemy", false);
 }
 
 function readTeamFromInputs(prefix) {
