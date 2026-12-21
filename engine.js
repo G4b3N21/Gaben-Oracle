@@ -200,7 +200,7 @@ async function recommendBestCounters(enemyTeamRaw, topN = 3) {
     if (!candidateSets.has(key)) {
       candidateSets.set(key, combo);
     }
-    if (candidateSets.size >= 400) break; // Villámgyors futás korlátja (<0.2 mp)
+        if (candidateSets.size >= 2500) break; // Villámgyors futás korlátja (<0.2 mp)
   }
 
   // Minden jelölt csapat leszimulálása az ellenfél ellen
