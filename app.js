@@ -195,33 +195,33 @@ async function runOracleCalculation() {
 
 function displaySimulationResult(res) {
   document.getElementById("predictionCard").classList.remove("hidden");
+
   const prob = res.winProbability;
+  const count = res.matchedBattlesCount;
+  const color = count === 0 ? "var(--text-muted)" : prob >= 70 ? "var(--green)" : prob >= 45 ? "var(--gold)" : "var(--red)";
+
   const winEl = document.getElementById("winPercentDisplay");
-  const arcEl = document.getElementById("gaugeArc");
+  winEl.textContent = count === 0 ? "No data yet" : `${count < 5 ? "≈ " : ""}${Math.round(prob)}% WIN`;
+  winEl.style.color = color;
+  winEl.style.opacity = count > 0 && count < 5 ? "0.7" : "1";
 
-  winEl.innerHTML = `${prob.toFixed(1)}% <span class="win-word">WIN</span>`;
-  winEl.className = "win-percent " + (prob >= 70 ? "" : prob >= 45 ? "mid" : "low");
+  const bar = document.getElementById("winBar");
+  bar.style.width = count === 0 ? "0%" : `${prob}%`;
+  bar.style.background = color;
 
-  const offset = 157 - (157 * (prob / 100));
-  arcEl.style.strokeDashoffset = offset;
-  arcEl.style.stroke = prob >= 70 ? "#10B981" : prob >= 45 ? "#F59E0B" : "#EF4444";
+  const level = count >= 20 ? "Reliable" : count >= 5 ? "Medium confidence" : "Low data";
+  document.getElementById("confidenceLabel").textContent =
+    count === 0 ? "No similar battles found" : `${level} • ${count} similar battle${count === 1 ? "" : "s"}`;
 
-  const myPow = res.mySorted.reduce((s, h) => s + h.power, 0);
-  const enPow = res.enemySorted.reduce((s, h) => s + h.power, 0);
-  const diff = myPow - enPow;
+  const allPowers = [...res.mySorted, ...res.enemySorted].every(h => h.power > 0);
+  const diff = res.mySorted.reduce((s, h) => s + h.power, 0) - res.enemySorted.reduce((s, h) => s + h.power, 0);
   const diffPill = document.getElementById("powerDiffPill");
+  diffPill.classList.toggle("hidden", !allPowers);
   diffPill.textContent = `Power Diff: ${diff >= 0 ? "+" : ""}${diff.toLocaleString()}`;
-  diffPill.className = "trend-pill" + (diff < 0 ? " neg" : "");
-
-  document.getElementById("confidenceLabel").textContent = `CONFIDENCE: ${res.confidence.toUpperCase()}`;
-  document.getElementById("metricPowerRatio").textContent = `${Math.round(myPow / 1000)}K / ${Math.round(enPow / 1000)}K`;
+  diffPill.className = "trend-pill" + (diff < 0 ? " neg" : "") + (allPowers ? "" : " hidden");
 
   const heroMap = new Map(allHeroesCache.map(h => [h.id, h]));
-  const midHero = heroMap.get(res.mySorted[2]?.hero_id)?.name || "Slot 3";
-  document.getElementById("metricKeyFactor").textContent = `Pos 3: ${midHero}`;
-
-  const listEl = document.getElementById("sortedRosterList");
-  listEl.innerHTML = res.mySorted.map(member => {
+  document.getElementById("sortedRosterList").innerHTML = res.mySorted.map(member => {
     const info = heroMap.get(member.hero_id) || { name: member.hero_id, role: "?", faction: "?" };
     return `
       <div class="pos-row">
