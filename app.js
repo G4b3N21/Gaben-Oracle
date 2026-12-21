@@ -190,6 +190,7 @@ async function runOracleCalculation() {
 }
 
 function displaySimulationResult(res) {
+  document.getElementById("predictionCard").classList.remove("hidden");
   const prob = res.winProbability;
   const winEl = document.getElementById("winPercentDisplay");
   const arcEl = document.getElementById("gaugeArc");
