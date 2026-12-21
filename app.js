@@ -59,9 +59,6 @@ function setupNavigation() {
     });
   });
 
-  document.getElementById("btnQuickUploadJump").addEventListener("click", () => {
-    document.querySelector('[data-tab="tab-history"]').click();
-  });
 }
 
 // 2. ORACLE TAB
