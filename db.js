@@ -164,3 +164,27 @@ async function importFullBackup(jsonData) {
     if (data.battle_participants?.length) await db.battle_participants.bulkAdd(data.battle_participants);
   });
 }
+async function deleteBattle(battleId) {
+  await db.transaction("rw", db.battles, db.battle_participants, async () => {
+    await db.battle_participants.where("battle_id").equals(battleId).delete();
+    await db.battles.delete(battleId);
+  });
+}
+
+// changes: { participantId: newHeroId }
+async function updateBattleHeroes(battleId, changes) {
+  const allHeroes = await db.heroes_master.toArray();
+
+  await db.transaction("rw", db.battles, db.battle_participants, async () => {
+    const parts = await db.battle_participants.where("battle_id").equals(battleId).toArray();
+    parts.forEach(p => { if (changes[p.id]) p.hero_id = changes[p.id]; });
+
+    for (const side of ["WIN", "LOSE"]) {
+      const team = parts.filter(p => p.side === side);
+      if (new Set(team.map(p => p.hero_id)).size !== team.length) {
+        throw new Error("The same hero appears twice in one team.");
+      }
+      await db.battle_participants.bulkPut(sortTeamByPosition(team, allHeroes));
+    }
+  });
+}
